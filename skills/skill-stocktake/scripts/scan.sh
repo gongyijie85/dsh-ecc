@@ -161,10 +161,12 @@ scan_dir_to_json() {
     i=$((i+1))
   done < "$find_out"
 
-  if [[ $i -eq 0 ]]; then
-    echo "[]"
+  if [[ $i -gt 0 ]]; then
+    # Aggregate through stdin: native Windows jq cannot open Bash process-substitution
+    # paths, and one CLI argument per file exceeds the OS argument limit at scale.
+    cat "$tmpdir"/*.json | jq -s '.'
   else
-    jq -s '.' "$tmpdir"/*.json
+    printf '%s\n' '[]'
   fi
 }
 
@@ -177,7 +179,7 @@ global_skills="[]"
 if [[ -d "$GLOBAL_DIR" ]]; then
   global_found="true"
   global_skills=$(scan_dir_to_json "$GLOBAL_DIR")
-  global_count=$(echo "$global_skills" | jq 'length')
+  global_count=$(printf '%s' "$global_skills" | jq 'length')
 fi
 
 project_found="false"
@@ -189,23 +191,24 @@ if [[ -n "$CWD_SKILLS_DIR" && -d "$CWD_SKILLS_DIR" ]]; then
   project_found="true"
   project_path="$CWD_SKILLS_DIR"
   project_skills=$(scan_dir_to_json "$CWD_SKILLS_DIR")
-  project_count=$(echo "$project_skills" | jq 'length')
+  project_count=$(printf '%s' "$project_skills" | jq 'length')
 fi
 
 # Merge through stdin: native Windows jq cannot open Bash process-substitution paths.
 all_skills=$(printf '%s\n' "$global_skills" "$project_skills" | jq -s 'add')
 
-jq -n \
+# Feed the merged array through stdin (input) instead of --argjson: the full
+# skill list exceeds the ~32KB Windows command-line limit when passed as one argument.
+printf '%s' "$all_skills" | jq -n \
   --arg global_found "$global_found" \
   --argjson global_count "$global_count" \
   --arg project_found "$project_found" \
   --arg project_path "$project_path" \
   --argjson project_count "$project_count" \
-  --argjson skills "$all_skills" \
   '{
     scan_summary: {
       global: { found: ($global_found == "true"), count: $global_count },
       project: { found: ($project_found == "true"), path: $project_path, count: $project_count }
     },
-    skills: $skills
+    skills: input
   }'
