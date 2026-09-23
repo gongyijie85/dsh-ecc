@@ -192,8 +192,8 @@ if [[ -n "$CWD_SKILLS_DIR" && -d "$CWD_SKILLS_DIR" ]]; then
   project_count=$(echo "$project_skills" | jq 'length')
 fi
 
-# Merge global + project skills into one array
-all_skills=$(jq -s 'add' <(echo "$global_skills") <(echo "$project_skills"))
+# Merge through stdin: native Windows jq cannot open Bash process-substitution paths.
+all_skills=$(printf '%s\n' "$global_skills" "$project_skills" | jq -s 'add')
 
 jq -n \
   --arg global_found "$global_found" \
