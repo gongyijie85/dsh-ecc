@@ -1,3 +1,12 @@
+## [0.6.3] - 2026-11-17
+
+### Changed
+
+- 桌面已从 0.2.1 线升级到 `0.2.2-rc.3`（nightly），冒烟通过后补声明：`dshReleases["0.2.2-rc.3"] = "compatible"`，`engines.dsh` 维持 `>=0.1.0-rc.6 <0.3.0`。
+- 0.2.2 线的 cordis 4.1 / schemastery 3.19 / loader 1.1.0 实测兼容：274 个技能在本机宿主正常挂载，provider 协议（`registerProvider` + `list`/`get`）未变，无代码改动。
+- `dsh.plugin.json` 版本号同步到 0.6.3。
+- 0.2.2-rc.1 / rc.2 未单独声明（未在对应构建上冒烟）。
+
 ## [0.6.2] - 2026-11-05
 
 ### Changed
